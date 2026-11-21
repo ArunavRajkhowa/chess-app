@@ -135,3 +135,24 @@ def test_a_puzzle_says_its_goal_and_its_motif_links_a_lesson(client):
     assert not themes["mateIn1"]["motif"] and not themes["short"]["motif"]
     assert client.get("/api/puzzles/p1").json()["puzzle"]["goal"] == "Mate in 1"
     assert client.get("/api/puzzles/p3").json()["puzzle"]["goal"] == "Find the best move"
+
+
+def test_a_mistake_puzzle_accepts_a_move_as_good_as_the_missed_one(event_loop):
+    # 4 in 10 of these positions in the bots' own games hold a second move within GOOD_MAX_DROP.
+    # Here the engine plays 5.Nc3; 5.d4 is 1.2% worse; 5.Nxe5 loses a piece for a pawn.
+    from backend.engine.pool import pool
+    from backend.routers.puzzles import just_as_good
+
+    fen = "rnb1kbnr/pp1p2pp/2p2q2/4pP2/2P5/5N2/PP1P1PPP/RNBQKB1R w KQkq - 1 5"
+
+    async def run():
+        await pool.start()
+        try:
+            assert await just_as_good(fen, ["d2d4"])
+            assert not await just_as_good(fen, ["f3e5"])
+            assert not await just_as_good(fen, ["d2d4", "e5d4"])  # a mistake puzzle is one move
+            assert not await just_as_good(fen, ["e1e3"])  # illegal
+        finally:
+            await pool.stop()
+
+    event_loop.run_until_complete(run())
