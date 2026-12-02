@@ -11,12 +11,16 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ..content.lessons import lesson_for_theme
+from ..engine.pool import pool
 from ..locks import KeyedLocks
 from ..puzzles.difficulty import difficulty
 from ..puzzles.glicko import Rating, update
 from ..puzzles.store import PuzzleLibrary, load_library
+from ..review import classify as C
+from ..review.report import review_moves
 from ..storage.db import database
 from .account import Player
+from .review import QUICK_DEPTH
 
 router = APIRouter(prefix="/api/puzzles", tags=["puzzles"])
 
@@ -73,6 +77,20 @@ async def _recent_ids(player: str, limit: int = 300) -> set[str]:
 
 MISTAKE_MIN_CP_LOSS = 150
 MISTAKE_CLASSES = ("blunder", "miss", "mistake")
+
+
+async def just_as_good(fen: str, played: list[str]) -> bool:
+    """One legal move the engine rates within GOOD_MAX_DROP of the best (the study's "just as good").
+    It also solves a mistake puzzle: in the bots' own games 17 of 41 such positions held a second one."""
+    board = chess.Board(fen)
+    try:
+        move = chess.Move.from_uci(played[0]) if len(played) == 1 else None
+    except ValueError:
+        return False
+    if move not in board.legal_moves:
+        return False
+    rm = (await review_moves([move], pool, depth=QUICK_DEPTH, start_fen=fen)).moves[0]
+    return rm.win_before - rm.win_after <= C.GOOD_MAX_DROP
 
 
 async def _mistake_puzzles(player: str) -> list[dict]:
@@ -243,7 +261,7 @@ async def _judge_attempt(puzzle_id: str, req: AttemptRequest, player: str) -> di
         m = next((x for x in await _mistake_puzzles(player) if x["id"] == puzzle_id), None)
         if m is None:
             raise HTTPException(404, f"no mistake puzzle {puzzle_id!r}")
-        solved = solves(m["fen"], m["moves"], req.moves, solver_first=True) and not req.hinted
+        solved = not req.hinted and (solves(m["fen"], m["moves"], req.moves, solver_first=True) or await just_as_good(m["fen"], req.moves))
         await database.execute(
             "INSERT INTO puzzle_attempts(player_id, puzzle_id, solved, seconds, rating_before, rating_after, mode) VALUES(?,?,?,?,?,?,?)",
             (player, puzzle_id, int(solved), req.seconds, before.rating, before.rating, req.mode),
