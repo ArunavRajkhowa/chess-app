@@ -55,7 +55,7 @@ When two approaches both work, take the one a new developer follows in one read.
    `frontend/src/lib/review/classify.ts` mirrors the drop ladder for live feedback and nothing more.
    Bot strength lives in [backend/bots/roster.py](backend/bots/roster.py): depth, temperature and
    personality for a Stockfish bot; Maia-3's `elo_self` and sampling (`MaiaProfile`) for a ladder bot
-   rated 1400-2600. The engine's own Skill Level is never used, so engine lines stay honest.
+   rated 1400-2200. The engine's own Skill Level is never used, so engine lines stay honest.
 5. **Two config planes.** `.env` / `Settings` ([backend/settings.py](backend/settings.py)) holds
    what belongs to the machine: paths, the API key, the model name, ports. `Settings` uses
    `extra="ignore"`, so a new env var needs a field **and** a line in `.env.example`. Anything

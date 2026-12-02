@@ -1,5 +1,5 @@
 """The bot roster: who the player can face, how strong each one is, and how it plays. A ladder bot
-rated 1400-2600 picks its moves with Maia-3 after the book (MaiaProfile); every other bot's strength is
+rated 1400-2200 picks its moves with Maia-3 after the book (MaiaProfile); every other bot's strength is
 search depth plus the selector's temperature, never the engine's Skill Level, so every line stays an
 honest evaluation. scripts/calibrate_bots.py measures it into data/bot_calibration.json."""
 from __future__ import annotations
@@ -175,14 +175,15 @@ BOTS: list[Bot] = [
          personality=Personality(aggression=0.3),
          description="Zara's attacking play is precise. Defend accurately or lose quickly.",
          maia=_maia(2200)),
-    _bot("viktor", "Viktor", 2400, TIER_ADVANCED, "FIDE master", "🧊", 11, 16, multipv=3,
+    # Maia tops out near 2150 (2026-12-02, 20 games each: elo_self 2400 scored 2.5/20 against Stockfish at
+    # 2400, elo_self 2600 scored 1.5/20 against 2600), so Viktor and Elena use the Stockfish selector:
+    # depth 7 at 25 cp scored 10.5/20 twice against 2400, depth 7 at 15 cp scored 12/20 and 7.5/20 against 2600.
+    _bot("viktor", "Viktor", 2400, TIER_ADVANCED, "FIDE master", "🧊", 7, 25, multipv=3,
          personality=Personality(solidity=0.6, trade_when_ahead=0.8),
-         description="Viktor grinds endgames. Expect every small advantage to be converted.",
-         maia=_maia(2400)),
+         description="Viktor grinds endgames. Expect every small advantage to be converted."),
     # Master -------------------------------------------------------------------------------------
-    _bot("elena", "Elena", 2600, TIER_MASTER, "International master", "👑", 14, 5, multipv=2,
-         description="Elena plays near-perfect chess at club time controls.",
-         maia=_maia(2600)),
+    _bot("elena", "Elena", 2600, TIER_MASTER, "International master", "👑", 7, 15, multipv=2,
+         description="Elena plays near-perfect chess at club time controls."),
     _bot("arjun", "Arjun", 2800, TIER_MASTER, "Grandmaster", "🐘", 16, 2, multipv=2,
          description="Grandmaster strength. Expect to learn more than you win."),
     _bot("kai", "Kai", 3000, TIER_MASTER, "Super grandmaster", "🐉", 18, 0, multipv=1, movetime=0.8,
