@@ -122,13 +122,13 @@ def test_a_book_move_never_leaves_a_free_piece(event_loop, engine, bot_id):
 ITALIAN = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4 e5d4".split()  # ten plies: the book phase is over
 
 
-def test_maia_covers_the_ladder_from_1400_to_2600_only():
+def test_maia_covers_the_ladder_from_1400_to_2200_only():
     with_maia = {b.id for b in BOTS if b.maia}
-    assert with_maia == {b.id for b in BOTS if b.tier != "special" and 1400 <= b.elo <= 2600}
+    assert with_maia == {b.id for b in BOTS if b.tier != "special" and 1400 <= b.elo <= 2200}
     assert not any(b.maia for b in specialist_bots().values())
 
 
-@pytest.mark.parametrize("bot_id", ["mei", "ivy", "elena"])
+@pytest.mark.parametrize("bot_id", ["mei", "ivy", "zara"])
 def test_a_maia_bot_after_the_book_plays_a_move_from_its_policy(event_loop, engine, bot_id):
     bot = get_bot(bot_id)
     board = chess.Board()
