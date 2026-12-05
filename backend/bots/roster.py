@@ -184,9 +184,11 @@ BOTS: list[Bot] = [
     # Master -------------------------------------------------------------------------------------
     _bot("elena", "Elena", 2600, TIER_MASTER, "International master", "👑", 7, 15, multipv=2,
          description="Elena plays near-perfect chess at club time controls."),
-    _bot("arjun", "Arjun", 2800, TIER_MASTER, "Grandmaster", "🐘", 16, 2, multipv=2,
+    # 2026-12-05, 20 games each: depth 16 Arjun and 0.8 s Kai scored 19.5/20 against Stockfish at their labels;
+    # depth 9 at 8 cp scored 11.5/20 and 12/20 against 2800, depth 11 with one line 12/20 and 13.5/20 against 3000.
+    _bot("arjun", "Arjun", 2800, TIER_MASTER, "Grandmaster", "🐘", 9, 8, multipv=2,
          description="Grandmaster strength. Expect to learn more than you win."),
-    _bot("kai", "Kai", 3000, TIER_MASTER, "Super grandmaster", "🐉", 18, 0, multipv=1, movetime=0.8,
+    _bot("kai", "Kai", 3000, TIER_MASTER, "Super grandmaster", "🐉", 11, 0, multipv=1,
          description="Elite strength. Study the games afterwards; the moves are the lesson."),
     _bot("stockfish", "Stockfish", 3200, TIER_MASTER, "Full engine strength", "🤖", 22, 0, multipv=1, movetime=2.0,
          description="The engine at full strength with no restraint. Nobody beats this one."),
