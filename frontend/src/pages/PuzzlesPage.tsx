@@ -56,6 +56,7 @@ export function PuzzlesPage() {
     return next;
   });
   const recorded = useRef(false); // one attempt per puzzle load: a retry is practice, not a second result
+  const judging = useRef(false); // the server is judging a move: the board waits
   const [mistakes, setMistakes] = useState<{ queue: Puzzle[]; i: number; total: number } | null>(null);
 
   useEffect(() => {
@@ -185,7 +186,7 @@ export function PuzzlesPage() {
     }
   };
 
-  const record = async (solved: boolean, moves: string[]) => {
+  const record = async (solved: boolean, moves: string[]): Promise<boolean | undefined> => {
     if (!puzzle || recorded.current) return;
     recorded.current = true;
     const hinted = (solver?.hintLevel ?? 0) >= 1; // lichess and chess.com count a hinted puzzle as missed
@@ -203,6 +204,7 @@ export function PuzzlesPage() {
       setPlayerRating(r.rating_after);
       // the stats card counts rated attempts only, as the server does
       if (mode === "rated") setStats((s) => (s ? { ...s, rating: r.rating_after, attempts: s.attempts + 1, solved: s.solved + (r.solved ? 1 : 0) } : s));
+      return r.solved;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -220,7 +222,7 @@ export function PuzzlesPage() {
   const over = solver !== null && (solver.phase === "solved" || solver.phase === "failed" || solver.phase === "revealed") && mode !== "rush";
 
   const onMove = (from: Square, to: Square, promotion?: PromotionPiece) => {
-    if (!solver || !puzzle || solver.phase !== "solving") return;
+    if (!solver || !puzzle || solver.phase !== "solving" || judging.current) return;
     const c = new Chess(solver.fen);
     const mv = safeMove(c, { from, to, promotion });
     if (!mv) return;
@@ -247,16 +249,32 @@ export function PuzzlesPage() {
         if (rm) playSound(soundForMove(rm, c2));
         setSolver((cur) => (cur ? { ...cur, chess: c2, fen: c2.fen(), index: index + 1, lastMove: [reply.slice(0, 2), reply.slice(2, 4)] } : cur));
       }, 350);
-    } else if (mode === "daily" && hearts > 1) {
-      playSound("wrong");
-      setHearts((h) => h - 1);
-      setSolver({ ...solver, wrongMove: [from, to], hintLevel: Math.max(solver.hintLevel, 1) });
-    } else {
+      return;
+    }
+    const fail = () => {
       playSound("wrong");
       setSolver({ ...solver, phase: "failed", wrongMove: [from, to] });
       setStreak(0);
       void record(false, playedSoFar);
       if (mode !== "rush") explore.onMove(from, to, promotion); // play the miss so the engine shows why it fails
+    };
+    if (mode === "mistakes" && !recorded.current) {
+      // a position can hold more than one good move: the server's engine judges this one before "wrong"
+      judging.current = true;
+      void record(false, playedSoFar).then((solved) => {
+        judging.current = false;
+        if (!solved) return fail();
+        playSound(soundForMove(mv, c));
+        setSolver({ ...solver, chess: c, fen: c.fen(), index: solver.index + 1, lastMove: [from, to], phase: "solved", played: playedSoFar });
+        setStreak((s) => s + 1);
+        playSound("correct");
+      });
+    } else if (mode === "daily" && hearts > 1) {
+      playSound("wrong");
+      setHearts((h) => h - 1);
+      setSolver({ ...solver, wrongMove: [from, to], hintLevel: Math.max(solver.hintLevel, 1) });
+    } else {
+      fail();
     }
   };
 
