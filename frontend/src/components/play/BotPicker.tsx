@@ -37,7 +37,9 @@ export function BotPicker({ onStart, busy, initialBotId, initialColor }: Props) 
   const [coachMode, setCoachMode] = useState(false);
   const [timeControl, setTimeControl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [rivalId, setRivalId] = useState<string | null>(null);
 
+  useEffect(() => { api.ladder().then((l) => setRivalId(l.rival?.bot.id ?? null)).catch(() => undefined); }, []);
   useEffect(() => {
     api.bots()
       .then((r) => {
@@ -83,6 +85,7 @@ export function BotPicker({ onStart, busy, initialBotId, initialColor }: Props) 
                     <span className="botcard-avatar" aria-hidden="true"><BotAvatar id={b.id} tier={b.tier} kind={b.specialty?.kind} size={36} /></span>
                     <span className="botcard-name">{b.specialty ? b.elo : b.name}</span>
                     {!b.specialty && <span className="botcard-elo num">{b.elo}</span>}
+                    {b.id === rivalId && <span className="chip chip-warn" data-testid="bot-rival">Rival</span>}
                   </button>
                 ))}
               </div>
@@ -102,6 +105,14 @@ export function BotPicker({ onStart, busy, initialBotId, initialColor }: Props) 
                   <div className="muted">{selected.tagline} · <span className="num">{selected.elo}</span></div>
                 </div>
               </div>
+              {(selected.ladder_elo !== null || selected.id === rivalId) && (
+                <div className="row">
+                  {selected.ladder_elo !== null && (coachMode
+                    ? <span className="chip" data-testid="bot-rated">Unrated in coach mode</span>
+                    : <span className="chip chip-info" title="A game without hints or takebacks moves your Ladder rating; with them, only a loss counts" data-testid="bot-rated">Rated · <span className="num">{selected.ladder_elo}</span></span>)}
+                  {selected.id === rivalId && <span className="chip chip-warn">Rival</span>}
+                </div>
+              )}
               <p className="muted">{selected.description}</p>
               {selected.personality.favourite_openings.length > 0 && (
                 <details className="fold">

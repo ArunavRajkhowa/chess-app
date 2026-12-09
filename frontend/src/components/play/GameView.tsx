@@ -388,6 +388,12 @@ export function GameView({ initial, onNewGame, onRematch, guide = false, onGuide
             <div className={`gameview-result pop ${playerWon ? "won" : game.result === "1/2-1/2" ? "draw" : "lost"}`} data-testid="result">
               <h2>{resultTitle}</h2>
               <div className="muted">{game.result} · {game.termination}</div>
+              {game.rating_after !== null && game.rating_before !== null && (
+                <div data-testid="ladder-result">Ladder rating <Link to="/ladder"><span className="num">{Math.round(game.rating_after)}</span></Link> ({game.rating_after >= game.rating_before ? "+" : "−"}{Math.abs(Math.round(game.rating_after - game.rating_before))})</div>
+              )}
+              {!game.rated && game.source === "bot" && !game.start_fen && "ladder_elo" in game.bot && game.bot.ladder_elo !== null && (game.coach_mode || game.assisted) && (
+                <div className="faint" data-testid="ladder-result">{game.coach_mode ? "Unrated: coach mode" : "Unrated: hint or takeback used"}</div>
+              )}
             </div>
           ) : (
             <div className="row">

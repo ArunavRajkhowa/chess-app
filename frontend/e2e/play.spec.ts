@@ -40,6 +40,40 @@ test("play a game against Pip: moves, bot replies, hint, resign, review link", a
   expect(wasmErrors, "no uncaught errors from the engine worker").toEqual([]);
 });
 
+test("the Ladder: empty for a new guest, a game against Mei rates it, a hint cannot erase a loss, coach mode is unrated", async ({ page }) => {
+  await page.goto("/ladder");
+  await expect(page.getByText("Finish a game against a rated bot to get a Ladder rating.")).toBeVisible();
+  await expect(page.getByTestId("ladder-rungs").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("ladder-rival")).toBeVisible();
+
+  await page.goto("/play?bot=mei");
+  await page.getByTestId("start-game").click();
+  await expect(page.getByTestId("gameview")).toBeVisible();
+  page.on("dialog", (d) => d.accept());
+  await page.getByTestId("resign-btn").click();
+  await expect(page.getByTestId("ladder-result")).toContainText("Ladder rating");
+
+  await page.goto("/play?bot=mei");
+  await page.getByTestId("start-game").click();
+  await expect(page.getByTestId("gameview")).toBeVisible();
+  await page.getByTestId("hint-btn").click();
+  await expect(page.getByTestId("hint")).toBeVisible();
+  await page.getByTestId("resign-btn").click();
+  await expect(page.getByTestId("ladder-result")).toContainText("Ladder rating");
+
+  await page.goto("/play?bot=mei");
+  await page.getByText("Coach mode:").click();
+  await expect(page.getByTestId("bot-rated")).toHaveText("Unrated in coach mode");
+  await page.getByTestId("start-game").click();
+  await expect(page.getByTestId("gameview")).toBeVisible();
+  await page.getByTestId("resign-btn").click();
+  await expect(page.getByTestId("ladder-result")).toHaveText("Unrated: coach mode");
+
+  await page.goto("/ladder");
+  await expect(page.getByTestId("ladder-rating")).toContainText("Ladder rating");
+  await expect(page.getByTestId("ladder-season")).toContainText("2 rated games");
+});
+
 test("takeback undoes the player's move and the bot's reply", async ({ page }) => {
   await page.goto("/play");
   await page.getByTestId("bot-luna").click();

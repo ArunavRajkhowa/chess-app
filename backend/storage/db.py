@@ -44,7 +44,10 @@ CREATE TABLE IF NOT EXISTS games (
     source TEXT NOT NULL DEFAULT 'bot',
     coach_mode INTEGER NOT NULL DEFAULT 0,
     start_fen TEXT,
-    goal TEXT
+    goal TEXT,
+    rating_before REAL,
+    rating_after REAL,
+    assisted INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS reviews (
     game_id TEXT PRIMARY KEY REFERENCES games(id),
@@ -158,6 +161,17 @@ _ADDED_COLUMNS = (
     ("players", "password_hash", "TEXT"),
     # a sparring game's goal, "win" or "hold" (backend/sparring.py); NULL for every other game
     ("games", "goal", "TEXT"),
+    # the Ladder rating a game moved (backend/routers/ladder.py); NULL when the game is not rated
+    ("games", "rating_before", "REAL"),
+    ("games", "rating_after", "REAL"),
+    # 1 once a hint or a takeback was used: the game is then not rated
+    ("games", "assisted", "INTEGER NOT NULL DEFAULT 0"),
+)
+
+
+PLAYER_VALUE_UPSERT = (
+    "INSERT INTO player_values(player_id, key, value_json) VALUES(?, ?, ?) "
+    "ON CONFLICT(player_id, key) DO UPDATE SET value_json = excluded.value_json"
 )
 
 
@@ -254,11 +268,7 @@ class Database:
         return json.loads(row["value_json"]) if row else default
 
     async def set_player_value(self, player_id: str, key: str, value: Any) -> None:
-        await self.execute(
-            "INSERT INTO player_values(player_id, key, value_json) VALUES(?, ?, ?) "
-            "ON CONFLICT(player_id, key) DO UPDATE SET value_json = excluded.value_json",
-            (player_id, key, json.dumps(value)),
-        )
+        await self.execute(PLAYER_VALUE_UPSERT, (player_id, key, json.dumps(value)))
 
 
 database = Database()

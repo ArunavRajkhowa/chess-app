@@ -2,23 +2,27 @@
 hint or a takeback, resign. The server holds the rules (python-chess) so a game is always legal."""
 from __future__ import annotations
 
+import contextlib
 import logging
 import random
+from dataclasses import asdict
 
 import chess
 import chess.pgn
 from fastapi import APIRouter, HTTPException
 
 from ..bots.guide import guide_note
-from ..bots.roster import SPECIALTY_ENDGAME, bot_public, find_bot, get_bot
+from ..bots.roster import LADDER_ELO, LADDER_RD, SPECIALTY_ENDGAME, bot_public, find_bot, get_bot
 from ..bots.selector import choose_move
 from ..engine.pool import pool
 from ..engine.score import cp_from_score, describe_score
 from ..openings.book import load_book
+from ..puzzles.glicko import Rating, update
 from ..schema.play import GameState, HintResponse, MoveRecord, MoveRequest, MoveResponse, NewGameRequest
 from ..storage import games as store
 from ..locks import KeyedLocks
 from .account import Player
+from .ladder import RATING_KEY, ladder_rating
 
 LOGGER = logging.getLogger("chess.play")
 router = APIRouter(prefix="/api/play", tags=["play"])
@@ -31,6 +35,7 @@ _START_VERDICTS: dict[str, int] = {}  # fen -> cp (White's view), so each start 
 PIECE_VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 0}
 # One lock per game: a move, takeback, resign or flag reads the game, changes it and stores it whole.
 _GAME_LOCKS = KeyedLocks()
+_LADDER_LOCKS = KeyedLocks()  # one Ladder rating read-update-write at a time per player
 
 
 def _board_from_moves(moves: list[dict], start_fen: str | None = None) -> chess.Board:
@@ -67,6 +72,20 @@ def _pgn(moves: list[dict], row: dict, bot_name: str) -> str:
     return str(game)
 
 
+def is_rated(row: dict) -> bool:
+    """A Ladder game: a bot game from the start position against a calibrated bot, without coach mode. A hint or a
+    takeback makes a win or a draw unrated, but a loss still counts, so help cannot erase a loss."""
+    return (row["source"] == "bot" and not row.get("start_fen") and row.get("bot_id") in LADDER_ELO
+            and not row.get("coach_mode")
+            and (not row.get("assisted") or (row["status"] == "finished" and _player_score(row) == 0.0)))
+
+
+def _player_score(row: dict) -> float:
+    if row["result"] == "1/2-1/2":
+        return 0.5
+    return 1.0 if (row["result"] == "1-0") == (row["player_color"] == "white") else 0.0
+
+
 def _termination(board: chess.Board) -> tuple[str, str] | None:
     if board.is_checkmate():
         return ("0-1" if board.turn == chess.WHITE else "1-0", "checkmate")
@@ -100,6 +119,10 @@ async def _state(row: dict) -> GameState:
         bot=bot_public(bot) if bot else {"id": "import", "name": row.get("black_name") or "Import", "avatar": "📄",
                                          "white_name": row.get("white_name"), "black_name": row.get("black_name")},
         coach_mode=bool(row.get("coach_mode")),
+        rated=is_rated(row),
+        assisted=bool(row.get("assisted")),
+        rating_before=row.get("rating_before"),
+        rating_after=row.get("rating_after"),
         time_control=row.get("time_control"),
         start_fen=row.get("start_fen"),
         source=row["source"],
@@ -113,7 +136,8 @@ async def _state(row: dict) -> GameState:
     )
 
 
-async def _persist(row: dict, board: chess.Board) -> None:
+async def _persist(row: dict, board: chess.Board, player: str) -> None:
+    """Stores the game. A rated game that has just finished moves the player's Ladder rating in the same transaction."""
     bot = get_bot(row["bot_id"])
     term = _termination(board)
     if term:
@@ -125,10 +149,20 @@ async def _persist(row: dict, board: chess.Board) -> None:
     row["opening_eco"] = opening.eco if opening else None
     row["opening_name"] = opening.name if opening else None
     row["pgn"] = _pgn(row["moves"], row, bot.name)
-    await store.save_game(
-        row["id"], moves=row["moves"], pgn=row["pgn"], status=row["status"], result=row.get("result"),
-        termination=row.get("termination"), opening_eco=row["opening_eco"], opening_name=row["opening_name"],
-    )
+    rated = row["status"] == "finished" and is_rated(row)
+    async with _LADDER_LOCKS[player] if rated else contextlib.nullcontext():
+        player_value = None
+        if rated:
+            old = await ladder_rating(player)
+            new = update(old, Rating(LADDER_ELO[row["bot_id"]], LADDER_RD), _player_score(row))
+            row["rating_before"], row["rating_after"] = old.rating, new.rating
+            player_value = (player, RATING_KEY, asdict(new))
+            LOGGER.info("ladder game %s vs %s: %.0f -> %.0f", row["id"], row["bot_id"], old.rating, new.rating)
+        await store.save_game(
+            row["id"], moves=row["moves"], pgn=row["pgn"], status=row["status"], result=row.get("result"),
+            termination=row.get("termination"), opening_eco=row["opening_eco"], opening_name=row["opening_name"],
+            rating_before=row.get("rating_before"), rating_after=row.get("rating_after"), player_value=player_value,
+        )
 
 
 async def _bot_reply(row: dict, board: chess.Board) -> MoveRecord | None:
@@ -239,6 +273,22 @@ async def new_game(req: NewGameRequest, player: Player) -> GameState:
     return await start_game(player, req.bot_id, color, start_fen, coach_mode=req.coach_mode, time_control=req.time_control)
 
 
+async def _forfeit_abandoned(player: str) -> None:
+    """One rated game at a time: a rated game left unfinished is lost when the player starts another one."""
+    for g in await store.list_games(player):
+        if g["status"] != "active":
+            continue
+        async with _GAME_LOCKS[g["id"]]:
+            row = await store.read_game(player, g["id"])
+            if row is None or row["status"] != "active":
+                continue
+            row["status"] = "finished"
+            row["result"] = "0-1" if row["player_color"] == "white" else "1-0"
+            row["termination"] = "abandoned"
+            if is_rated(row):  # a loss: rated even after a hint or a takeback
+                await _persist(row, _board_of(row), player)
+
+
 async def start_game(player: str, bot_id: str, color: str, start_fen: str | None, *, coach_mode: bool = False,
                      time_control: str | None = None, source: str = "bot", goal: str | None = None) -> GameState:
     """Stores a new game from the start position (validated here) and plays the bot's first move when it is to move."""
@@ -250,6 +300,8 @@ async def start_game(player: str, bot_id: str, color: str, start_fen: str | None
         if not start_board.is_valid() or start_board.is_game_over(claim_draw=True):
             raise HTTPException(400, "the start position is illegal or already finished")
         start_fen = start_board.fen()
+    if is_rated({"source": source, "start_fen": start_fen, "bot_id": bot_id, "coach_mode": coach_mode, "status": "active"}):
+        await _forfeit_abandoned(player)
     game_id = await store.insert_game(player, player_color=color, bot_id=bot_id, coach_mode=coach_mode,
                                       time_control=time_control, start_fen=start_fen, source=source, goal=goal)
     row = await store.read_game(player, game_id)
@@ -258,7 +310,7 @@ async def start_game(player: str, bot_id: str, color: str, start_fen: str | None
     bot_to_move = board.turn != (chess.WHITE if color == "white" else chess.BLACK)
     if bot_to_move:
         await _bot_reply(row, board)
-    await _persist(row, board)
+    await _persist(row, board, player)
     return await _state(row)
 
 
@@ -303,7 +355,7 @@ async def make_move(game_id: str, req: MoveRequest, player: Player) -> MoveRespo
         bot_rec = None
         if not _termination(board):
             bot_rec = await _bot_reply(row, board)
-        await _persist(row, board)
+        await _persist(row, board, player)
         says = _bot_comment(row) or _chat_line(row, before, move, chess.Move.from_uci(bot_rec.uci) if bot_rec else None, random.Random())
 
         eval_cp = None
@@ -330,7 +382,7 @@ async def resign(game_id: str, player: Player) -> GameState:
         row["status"] = "finished"
         row["result"] = "0-1" if row["player_color"] == "white" else "1-0"
         row["termination"] = "resignation"
-        await _persist(row, _board_of(row))
+        await _persist(row, _board_of(row), player)
         return await _state(row)
 
 
@@ -352,7 +404,7 @@ async def flag(game_id: str, player: Player) -> GameState:
         else:
             row["result"] = "0-1" if row["player_color"] == "white" else "1-0"
             row["termination"] = "timeout"
-        await _persist(row, board)
+        await _persist(row, board, player)
         return await _state(row)
 
 
@@ -370,11 +422,13 @@ async def takeback(game_id: str, player: Player) -> GameState:
         moves = row["moves"]
         if not any(m["by"] == "player" for m in moves):
             raise HTTPException(409, "nothing to take back yet")
+        await store.mark_assisted(player, game_id)
+        row["assisted"] = 1
         while moves and moves[-1]["by"] == "bot":
             moves.pop()
         if moves and moves[-1]["by"] == "player":
             moves.pop()
-        await _persist(row, _board_of(row))
+        await _persist(row, _board_of(row), player)
         return await _state(row)
 
 
@@ -388,6 +442,9 @@ async def hint(game_id: str, player: Player) -> HintResponse:
         raise HTTPException(409, "game is finished")
     if row["source"] == "sparring":
         raise HTTPException(409, "a second chance has no hints")
+    # The GET records the help: the game is no longer rated. Under the game lock, so a move in flight sees it or has finished.
+    async with _GAME_LOCKS[game_id]:
+        await store.mark_assisted(player, game_id)
     infos = await pool.analyse(board, depth=HINT_DEPTH)
     pv = infos[0]["pv"]
     best = pv[0]

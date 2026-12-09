@@ -11,6 +11,7 @@ export interface BotPublic {
   greeting: string;
   personality: { aggression: number; solidity: number; trade_when_ahead: number; favourite_openings: string[] };
   specialty: { kind: "opening" | "middlegame" | "endgame"; key: string; name: string } | null; // generated specialists only
+  ladder_elo: number | null; // measured strength (backend/bots/roster.py LADDER_ELO); null: games against this bot are unrated
 }
 
 export interface MoveRecord {
@@ -34,6 +35,10 @@ export interface GameState {
   player_color: "white" | "black";
   bot: BotPublic | { id: string; name: string; avatar: string; white_name?: string; black_name?: string };
   coach_mode: boolean;
+  rated: boolean; // a Ladder game: finishing it moves the Ladder rating
+  assisted: boolean; // a hint or a takeback was used: a win or a draw is then unrated, a loss still counts
+  rating_before: number | null; // the Ladder rating the game moved; null when it is not rated or not finished
+  rating_after: number | null;
   time_control: string | null;
   start_fen: string | null;
   source: "bot" | "import" | "sparring";
@@ -166,6 +171,30 @@ export interface SparringPosition {
   due: boolean;
 }
 
+/* The Ladder: mirrors backend/routers/ladder.py. */
+export interface LadderRung {
+  bot: BotPublic;
+  ladder_elo: number;
+  wins: number;
+  draws: number;
+  losses: number;
+}
+export interface LadderSeason {
+  month: string; // YYYY-MM, UTC
+  games: number;
+  wins: number;
+  peak: number | null; // null: no rated game this month
+  best_upset: { bot_id: string; bot_name: string; ladder_elo: number; rating: number; gap: number } | null;
+}
+export interface LadderResponse {
+  rating: { rating: number; rd: number; provisional: boolean } | null; // null until the first rated game
+  history: { at: string; rating: number }[];
+  rungs: LadderRung[];
+  rival: LadderRung | null; // the lowest unbeaten bot at or above the rating; null when there is none
+  season: LadderSeason;
+  past_seasons: LadderSeason[];
+}
+
 export interface Account {
   email: string | null; // null while the player is a guest
   has_password: boolean; // false for a guest or a Google-only account
@@ -252,6 +281,7 @@ export const api = {
   startReview: (id: string, mode: "quick" | "full" | "deep" = "full") => post<ReviewJob>(`/api/review/games/${id}`, { mode }),
   importPgn: (pgn: string, mode: "quick" | "full" | "deep" = "full") => post<{ game_id: string; job: ReviewJob; white: string; black: string }>("/api/review/import", { pgn, mode }),
   reviewJob: (jobId: string) => request<ReviewJob>(`/api/review/jobs/${jobId}`),
+  ladder: () => request<LadderResponse>("/api/ladder"),
   sparring: () => request<{ positions: SparringPosition[]; due: number }>("/api/sparring/positions"),
   startSparring: (id: string) => post<GameState>(`/api/sparring/positions/${id}/start`),
   review: (gameId: string) => request<{ game_id: string; report: GameReport; game: { moves: MoveRecord[]; pgn: string; player_color: string; bot_id: string | null; white_name: string | null; black_name: string | null; result: string | null } }>(`/api/review/games/${gameId}`),
