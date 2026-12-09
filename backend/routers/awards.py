@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from .. import sparring  # a module import: backend.sparring imports this package's learn router
 from ..bots.roster import BOTS_BY_ID
 from ..storage.db import database
 from .account import Player
@@ -30,6 +31,7 @@ async def _facts(player: str) -> dict:
         "lessons_done": int(lessons["n"] or 0), "reviews": int(reviews["n"] or 0), "rush_best": rush,
         "daily_days": len(dates), "puzzle_rating": rating["rating"] if rating else None,
         "endgames_solved": sum(1 for v in endgames.values() if v.get("solved")),
+        "sparring_retired": await sparring.retired_count(player),
     }
 
 
@@ -56,6 +58,7 @@ AWARDS = [
     ("first-lesson", "First lesson", "Complete a lesson", lambda f: f["lessons_done"] >= 1),
     ("ten-lessons", "Diligent", "Complete ten lessons", lambda f: f["lessons_done"] >= 10),
     ("endgame-5", "Technician", "Solve five endgame drills", lambda f: f["endgames_solved"] >= 5),
+    ("second-chance", "Second chance", "Retire a turning point from one of your games", lambda f: f["sparring_retired"] >= 1),
 ]
 
 
