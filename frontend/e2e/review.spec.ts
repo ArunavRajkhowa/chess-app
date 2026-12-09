@@ -55,3 +55,20 @@ test("Legal's mate: the bar names mate in 2, a correct retry stays on its move, 
     expect(y).toBeLessThanOrEqual(113);
   }
 });
+
+test("a lost bot game's turning point is a second chance: Play it again opens a game with its goal", async ({ page }) => {
+  const fen = "3r2k1/5ppp/8/8/8/2Q5/5PPP/6K1 w - - 0 30"; // a queen against a rook: 1.Qc8?? hangs the queen
+  const req = page.request;
+  const game = await (await req.post("/api/play/games", { data: { bot_id: "sam", player_color: "white", fen } })).json();
+  await req.post(`/api/play/games/${game.id}/move`, { data: { move: "c3c8" } });
+  await req.post(`/api/play/games/${game.id}/resign`);
+  const job = await (await req.post(`/api/review/games/${game.id}`, { data: { mode: "quick" } })).json();
+  await expect.poll(async () => (await (await req.get(`/api/review/jobs/${job.id}`)).json()).status, { timeout: 60_000 }).toBe("done");
+  await page.goto(`/review/${game.id}`);
+  const card = page.getByTestId("second-chance");
+  await expect(card).toContainText("Convert this");
+  await card.getByTestId("sparring-play").click();
+  await expect(page).toHaveURL(/\/play\/[0-9a-f]{12}$/);
+  await expect(page.getByTestId("sparring-goal")).toContainText("Convert this: win from here");
+  await expect(page.getByTestId("board")).toHaveAttribute("data-fen", fen);
+});

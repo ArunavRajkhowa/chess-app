@@ -102,6 +102,8 @@ async def _state(row: dict) -> GameState:
         coach_mode=bool(row.get("coach_mode")),
         time_control=row.get("time_control"),
         start_fen=row.get("start_fen"),
+        source=row["source"],
+        goal=row.get("goal"),
         opening={"eco": opening.eco, "name": opening.name} if opening else None,
         last_move=[moves[-1]["uci"][:2], moves[-1]["uci"][2:4]] if moves else None,
         in_check=board.is_check(),
@@ -231,19 +233,25 @@ async def new_game(req: NewGameRequest, player: Player) -> GameState:
     if bot is None:
         raise HTTPException(404, f"unknown bot {req.bot_id!r}")
     color = req.player_color if req.player_color != "random" else random.choice(["white", "black"])
-    start_fen = None
-    if not req.fen and bot.specialty and bot.specialty.start_fens:
+    start_fen = req.fen
+    if not start_fen and bot.specialty and bot.specialty.start_fens:
         start_fen = await specialist_start(bot, color)
-    if req.fen:
+    return await start_game(player, req.bot_id, color, start_fen, coach_mode=req.coach_mode, time_control=req.time_control)
+
+
+async def start_game(player: str, bot_id: str, color: str, start_fen: str | None, *, coach_mode: bool = False,
+                     time_control: str | None = None, source: str = "bot", goal: str | None = None) -> GameState:
+    """Stores a new game from the start position (validated here) and plays the bot's first move when it is to move."""
+    if start_fen:
         try:
-            start_board = chess.Board(req.fen)
+            start_board = chess.Board(start_fen)
         except ValueError:
-            raise HTTPException(400, f"bad FEN {req.fen!r}")
+            raise HTTPException(400, f"bad FEN {start_fen!r}")
         if not start_board.is_valid() or start_board.is_game_over(claim_draw=True):
             raise HTTPException(400, "the start position is illegal or already finished")
         start_fen = start_board.fen()
-    game_id = await store.insert_game(player, player_color=color, bot_id=req.bot_id, coach_mode=req.coach_mode,
-                                      time_control=req.time_control, start_fen=start_fen)
+    game_id = await store.insert_game(player, player_color=color, bot_id=bot_id, coach_mode=coach_mode,
+                                      time_control=time_control, start_fen=start_fen, source=source, goal=goal)
     row = await store.read_game(player, game_id)
     assert row is not None
     board = _board_of(row)
@@ -357,6 +365,8 @@ async def takeback(game_id: str, player: Player) -> GameState:
             raise HTTPException(404, "no such game")
         if row["status"] != "active":
             raise HTTPException(409, "game is finished")
+        if row["source"] == "sparring":
+            raise HTTPException(409, "a second chance has no takebacks")
         moves = row["moves"]
         if not any(m["by"] == "player" for m in moves):
             raise HTTPException(409, "nothing to take back yet")
@@ -376,6 +386,8 @@ async def hint(game_id: str, player: Player) -> HintResponse:
     board = _board_of(row)
     if row["status"] != "active" or _termination(board):
         raise HTTPException(409, "game is finished")
+    if row["source"] == "sparring":
+        raise HTTPException(409, "a second chance has no hints")
     infos = await pool.analyse(board, depth=HINT_DEPTH)
     pv = infos[0]["pv"]
     best = pv[0]

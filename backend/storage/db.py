@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS games (
     black_name TEXT,
     source TEXT NOT NULL DEFAULT 'bot',
     coach_mode INTEGER NOT NULL DEFAULT 0,
-    start_fen TEXT
+    start_fen TEXT,
+    goal TEXT
 );
 CREATE TABLE IF NOT EXISTS reviews (
     game_id TEXT PRIMARY KEY REFERENCES games(id),
@@ -155,6 +156,8 @@ _ADDED_COLUMNS = (
     ("puzzle_attempts", "player_id", "TEXT"),
     # scrypt, see backend/auth.py; NULL for guests and Google-only accounts.
     ("players", "password_hash", "TEXT"),
+    # a sparring game's goal, "win" or "hold" (backend/sparring.py); NULL for every other game
+    ("games", "goal", "TEXT"),
 )
 
 

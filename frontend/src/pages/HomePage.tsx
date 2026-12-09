@@ -21,11 +21,13 @@ export function HomePage() {
   const [stats, setStats] = useState<{ rating: number; attempts: number } | null>(null);
   const [learn, setLearn] = useState<{ due: number; next: { id: string; title: string } | null } | null>(null);
   const [puzzlesDue, setPuzzlesDue] = useState(0);
+  const [sparringDue, setSparringDue] = useState(0);
   useEffect(() => {
     api.games().then((r) => setGames(r.games.slice(0, 6))).catch(() => undefined);
     puzzleApi.daily().then(setDaily).catch(() => undefined);
     puzzleApi.stats().then(setStats).catch(() => undefined);
     puzzleApi.review().then((r) => setPuzzlesDue(r.due)).catch(() => undefined);
+    api.sparring().then((r) => setSparringDue(r.due)).catch(() => undefined);
     learnApi.curriculum().then((r) => {
       const next = nextLesson(r.bands.flatMap((b) => b.modules.flatMap((m) => m.lessons)), r.level);
       setLearn({ due: r.review_due, next: next && { id: next.id, title: next.title } });
@@ -75,6 +77,12 @@ export function HomePage() {
         <Hero width={200} />
       </section>
       <GoalBar primary={false} />
+      {sparringDue > 0 && (
+        <Link to="/sparring" className="card row home-sparring" data-testid="sparring-due">
+          <strong className="grow">{sparringDue} second chance{sparringDue === 1 ? "" : "s"} due</strong>
+          <span className="muted">Play the moments your games turned</span> <ArrowRight size={16} />
+        </Link>
+      )}
       <div className="home-two">
         {daily && (
           <section className="card home-daily" data-testid="daily-card">

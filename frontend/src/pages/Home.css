@@ -2,3 +2,4 @@
 .home-daily .home-daily-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-4); align-items: start; }
 .home-daily-board { max-width: 480px; }
 .home-games .chip { white-space: nowrap; }
+.home-sparring { flex-wrap: wrap; color: inherit; }

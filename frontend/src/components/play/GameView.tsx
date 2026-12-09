@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { ArrowLeftRight, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Flag, Lightbulb, RotateCcw, Sparkles, UserRound } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, type BotPublic, type Classification, type GameState, type HintResponse } from "../../lib/api";
 import { BotAvatar } from "../art";
 import { checkSquare, destsFor, safeMove, soundForMove } from "../../lib/chess/game";
@@ -9,6 +9,7 @@ import { capturedFromFen } from "../../lib/chess/material";
 import type { PromotionPiece, Square } from "../../lib/chess/types";
 import { winPercent, type EngineLine } from "../../lib/engine/uci";
 import { CLASS_LABEL, classifyDrop } from "../../lib/review/classify";
+import { GOAL_TASK } from "../../lib/sparring";
 import { play as playSound } from "../../lib/sound";
 import { useEngine } from "../../store/engine";
 import { useSettings } from "../../store/settings";
@@ -319,6 +320,9 @@ export function GameView({ initial, onNewGame, onRematch, guide = false, onGuide
   const moveItems: MoveListItem[] = game.moves.map((m, i) => ({ ply: i + 1, san: m.san, classification: feedback && feedback.ply === i + 1 && showFeedback ? feedback.classification : undefined }));
   const playerWon = game.status === "finished" && game.result !== "1/2-1/2" && (game.result === "1-0") === (game.player_color === "white");
   const resultTitle = game.status !== "finished" ? "" : game.result === "1/2-1/2" ? "Draw" : playerWon ? "You won!" : `${botName} won`;
+  // a sparring game: the goal decides success, a draw holds a level position but does not convert a won one
+  const goalMet = playerWon || (game.goal === "hold" && game.result === "1/2-1/2");
+  const goalResult = !game.goal || game.status !== "finished" ? null : goalMet ? (game.goal === "win" ? "Converted" : "Held") : "Not this time";
 
   const clockFor = (side: "w" | "b") => (tc ? <Clock ms={clocks[side]} active={clockSide === side} low={clocks[side] <= LOW_TIME_MS} /> : null);
   const botFace = <BotAvatar id={game.bot.id} tier={(game.bot as { tier?: BotPublic["tier"] }).tier} size={30} />;
@@ -374,6 +378,12 @@ export function GameView({ initial, onNewGame, onRematch, guide = false, onGuide
 
       <aside className="side-col gameview-side card">
         <div className="gameview-status">
+          {game.goal && (
+            <div className="feedback cls-book" data-testid="sparring-goal">
+              <strong>{goalResult ?? GOAL_TASK[game.goal]}</strong>
+              {goalResult && <span>{goalMet ? "" : "Try again any day. "}<Link to="/sparring">Your second chances</Link></span>}
+            </div>
+          )}
           {game.status === "finished" ? (
             <div className={`gameview-result pop ${playerWon ? "won" : game.result === "1/2-1/2" ? "draw" : "lost"}`} data-testid="result">
               <h2>{resultTitle}</h2>
@@ -391,14 +401,16 @@ export function GameView({ initial, onNewGame, onRematch, guide = false, onGuide
 
         {game.status === "active" ? (
           <div className="gameview-actions">
-            <button className="btn btn-sm" onClick={doHint} disabled={!live || botThinking || chess.turn() !== myColor} data-testid="hint-btn">{ICON.hint} Hint</button>
-            <button className="btn btn-sm" onClick={doTakeback} disabled={botThinking || !game.moves.some((m) => m.by === "player")} data-testid="takeback-btn">{ICON.takeback} Takeback</button>
+            {!game.goal && <>
+              <button className="btn btn-sm" onClick={doHint} disabled={!live || botThinking || chess.turn() !== myColor} data-testid="hint-btn">{ICON.hint} Hint</button>
+              <button className="btn btn-sm" onClick={doTakeback} disabled={botThinking || !game.moves.some((m) => m.by === "player")} data-testid="takeback-btn">{ICON.takeback} Takeback</button>
+            </>}
             <button className="btn btn-sm btn-danger" onClick={doResign} data-testid="resign-btn">{ICON.resign} Resign</button>
           </div>
         ) : (
           <div className="gameview-actions">
             <button className="btn btn-primary" onClick={() => navigate(`/review/${game.id}`)} data-testid="review-btn">{ICON.review} Game review</button>
-            <button className="btn" onClick={onRematch}>{ICON.rematch} Rematch</button>
+            {!game.goal && <button className="btn" onClick={onRematch}>{ICON.rematch} Rematch</button>}
             <button className="btn" onClick={onNewGame}>New bot</button>
           </div>
         )}
