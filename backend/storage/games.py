@@ -6,7 +6,7 @@ import json
 import uuid
 from typing import Any
 
-from .db import database
+from .db import PLAYER_VALUE_UPSERT, database
 
 
 async def insert_game(player_id: str, *, player_color: str, bot_id: str, coach_mode: bool, time_control: str | None = None,
@@ -29,12 +29,25 @@ async def read_game(player_id: str, game_id: str) -> dict[str, Any] | None:
 
 
 async def save_game(game_id: str, *, moves: list[dict], pgn: str, status: str, result: str | None,
-                    termination: str | None, opening_eco: str | None, opening_name: str | None) -> None:
-    await database.execute(
+                    termination: str | None, opening_eco: str | None, opening_name: str | None,
+                    rating_before: float | None = None, rating_after: float | None = None,
+                    player_value: tuple[str, str, Any] | None = None) -> None:
+    """player_value (player id, key, value) is written in the same transaction: a rated game and the
+    rating it moved are stored together or not at all."""
+    statements = [(
         "UPDATE games SET moves_json=?, pgn=?, status=?, result=?, termination=?, opening_eco=?, "
-        "opening_name=?, updated_at=datetime('now') WHERE id=?",
-        (json.dumps(moves), pgn, status, result, termination, opening_eco, opening_name, game_id),
-    )
+        "opening_name=?, rating_before=?, rating_after=?, updated_at=datetime('now') WHERE id=?",
+        (json.dumps(moves), pgn, status, result, termination, opening_eco, opening_name, rating_before, rating_after, game_id),
+    )]
+    if player_value:
+        player_id, key, value = player_value
+        statements.append((PLAYER_VALUE_UPSERT, (player_id, key, json.dumps(value))))
+    await database.transaction(statements)
+
+
+async def mark_assisted(player_id: str, game_id: str) -> None:
+    """A hint or a takeback was used: a win or a draw is not rated. A finished game is not changed."""
+    await database.execute("UPDATE games SET assisted = 1 WHERE id = ? AND player_id = ? AND status = 'active'", (game_id, player_id))
 
 
 async def list_games(player_id: str, limit: int = 50) -> list[dict[str, Any]]:
