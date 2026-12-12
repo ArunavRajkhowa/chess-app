@@ -71,7 +71,7 @@ async def _player_rating(player: str) -> Rating:
 
 
 async def _recent_ids(player: str, limit: int = 300) -> set[str]:
-    rows = await database.fetch_all("SELECT puzzle_id FROM puzzle_attempts WHERE player_id = ? ORDER BY id DESC LIMIT ?", (player, limit))
+    rows = await database.fetch_all("SELECT puzzle_id FROM puzzle_attempts WHERE player_id = ? AND mode != 'contrast' ORDER BY id DESC LIMIT ?", (player, limit))
     return {r["puzzle_id"] for r in rows}
 
 

@@ -195,6 +195,36 @@ export interface LadderResponse {
   past_seasons: LadderSeason[];
 }
 
+/* "Does it work?" contrast pairs: ContrastSide mirrors WORKS / FAILS in backend/puzzles/contrast.py,
+   the shapes mirror backend/routers/contrast.py. The item never says which side is shown. */
+export type ContrastSide = "works" | "fails";
+export interface ContrastItem {
+  id: string; // a hash: it does not name the library puzzle, which would give the side away
+  fen: string;
+  last_move: string; // the opponent's move, uci, already on the board
+  move: string; // the key move, uci
+  san: string; // without + or #, the same on both sides
+  solver_color: "white" | "black";
+  themes: string[]; // motif names
+  rating: number;
+}
+export interface ContrastVerdict {
+  correct: boolean;
+  side: ContrastSide;
+  real: { fen: string; win: number }; // the solver's win% after the key move
+  twin: { fen: string; win: number };
+  edit: { from: string; to: string };
+  last_move: string;
+  move: string;
+  reasons: string[]; // board facts, then the engine's answer in the twin
+  line_san: string[]; // the engine's line in the twin after the key move
+  best_san: string;
+}
+export interface ContrastStats {
+  works: { shown: number; played: number } | null; // null: no answer yet on that side
+  fails: { shown: number; held: number } | null;
+}
+
 export interface Account {
   email: string | null; // null while the player is a guest
   has_password: boolean; // false for a guest or a Google-only account

@@ -5,6 +5,7 @@ import { BoardDemo } from "./pages/BoardDemo";
 import { HomePage } from "./pages/HomePage";
 import { PlayPage } from "./pages/PlayPage";
 import { PuzzlesPage } from "./pages/PuzzlesPage";
+import { ContrastPage } from "./pages/ContrastPage";
 import { OpeningsPage } from "./pages/OpeningsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { CoachPage } from "./pages/CoachPage";
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/play/:gameId" element={<PlayPage />} />
           <Route path="/ladder" element={<LadderPage />} />
           <Route path="/puzzles" element={<PuzzlesPage />} />
+          <Route path="/puzzles/contrast" element={<ContrastPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/review" element={<LearnReviewPage />} />
           <Route path="/learn/:lessonId" element={<LessonPage />} />

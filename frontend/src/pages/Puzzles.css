@@ -4,6 +4,7 @@
 @media (min-width: 640px) { .puzzles-modes { order: -1; } }
 /* two by two: four names never leave one alone on a second row */
 .puzzles-modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.puzzles-mode-wide { grid-column: 1 / -1; }
 .puzzles-start { display: flex; flex-direction: column; gap: var(--s-3); align-items: flex-start; }
 .puzzle-meta { flex-wrap: wrap; margin-top: var(--s-2); }
 .chip.puzzle-hearts { font-size: var(--fs-md); letter-spacing: 1px; }

@@ -1,0 +1,14 @@
+/* the reveal: both positions side by side, on a phone too, so the reasons and Next stay in view;
+   the caption colour is the state */
+.contrast { --board-chrome: 0px; --panel-lead: 160px; }
+.contrast-reveal { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.contrast-side { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.contrast-side figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2); font-size: var(--fs-sm); }
+.contrast-side.works strong { color: var(--c-best); }
+.contrast-side.fails strong { color: var(--c-blunder); }
+.contrast-card { display: flex; flex-direction: column; gap: var(--s-3); }
+.contrast-card h2, .contrast-card p { margin: 0; }
+.contrast-answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.contrast-verdict.right strong { color: var(--ok); }
+.contrast-verdict.wrong strong { color: var(--danger); }
+.contrast-reasons { margin: 0; padding-left: var(--s-4); display: flex; flex-direction: column; gap: var(--s-1); }

@@ -1,3 +1,5 @@
+import type { ContrastItem, ContrastStats, ContrastVerdict } from "./api";
+
 export interface Puzzle {
   id: string;
   fen: string;
@@ -44,4 +46,9 @@ export const puzzleApi = {
   mistakes: () => req<{ puzzles: Puzzle[]; total: number }>("/api/puzzles/mistakes"),
   /** Puzzles missed before and due again on the spaced ladder. */
   review: () => req<{ puzzles: Puzzle[]; due: number; later: number }>("/api/puzzles/review"),
+  contrastNext: () => req<ContrastItem>("/api/contrast/next"),
+  /** The server reads the side from the fen and judges the answer. */
+  contrastAnswer: (id: string, fen: string, play: boolean, seconds: number) =>
+    req<ContrastVerdict>(`/api/contrast/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ fen, play, seconds }) }),
+  contrastStats: () => req<ContrastStats>("/api/contrast/stats"),
 };

@@ -395,6 +395,7 @@ export function PuzzlesPage() {
           {(["rated", "custom", "rush", "mistakes"] as Mode[]).map((m) => (
             <button key={m} className={`btn btn-sm ${mode === m ? "btn-primary" : ""}`} onClick={() => { setMode(m); setOpening(null); setError(null); if (m !== "rush") setRush(null); if (m !== "mistakes") setMistakes(null); }} data-testid={`mode-${m}`}>{m === "rush" ? "Puzzle Rush" : m === "mistakes" ? "My mistakes" : m[0].toUpperCase() + m.slice(1)}</button>
           ))}
+          <Link className="btn btn-sm puzzles-mode-wide" to="/puzzles/contrast" data-testid="mode-contrast">Does it work?</Link>
         </div>
         {mode === "custom" && (
           <details className="card fold" open={!puzzle}>
