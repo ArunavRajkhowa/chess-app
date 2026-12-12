@@ -35,6 +35,31 @@ test("puzzles: my mistakes mode explains when there are none, rated mode still w
   await expect(page.locator(".chip-danger").or(page.getByTestId("puzzle-turn"))).toBeVisible({ timeout: 15_000 });
 });
 
+test("puzzles: does it work? answers, reveals both boards with a reason, then moves on", async ({ page }) => {
+  await page.goto("/puzzles");
+  await page.getByTestId("mode-contrast").click();
+  await expect(page).toHaveURL(/\/puzzles\/contrast$/);
+  await page.getByTestId("contrast-play").click();
+  const reveal = page.getByTestId("contrast-reveal");
+  await expect(reveal).toBeVisible();
+  await expect(reveal.locator("figure")).toHaveCount(2);
+  await expect(reveal).toContainText("It works");
+  await expect(reveal).toContainText("It fails");
+  await expect(page.locator(".contrast-reasons li").last()).toContainText("Better was");
+  await page.getByTestId("contrast-next").click();
+  await expect(reveal).toBeHidden();
+  await expect(page.getByTestId("contrast-play")).toBeVisible();
+  await expect(page.getByText(/2\/20/)).toBeVisible();
+});
+
+test("puzzles: does it work? a double tap counts one answer", async ({ page }) => {
+  await page.route("**/api/contrast/*/answer", async (route) => { await new Promise((r) => setTimeout(r, 500)); await route.continue(); }); // a slow store
+  await page.goto("/puzzles/contrast");
+  await page.getByTestId("contrast-play").dblclick();
+  await expect(page.getByTestId("contrast-reveal")).toBeVisible();
+  await expect(page.getByText(/1\/20/)).toBeVisible();
+});
+
 test("analysis from a FEN: back to the start, a mate ends the search, a failed review shows why", async ({ page }) => {
   const click = async (from: string, to: string) => {
     await page.locator(`[data-square="${from}"].sq`).click();
