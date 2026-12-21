@@ -94,7 +94,8 @@ async def _run(job: ReviewJob, moves: list[chess.Move], depth: int, result: str 
         job.report = report.to_dict()
         await database.execute(
             "INSERT INTO reviews(game_id, report_json) VALUES(?, ?) "
-            "ON CONFLICT(game_id) DO UPDATE SET report_json = excluded.report_json, created_at = datetime('now')",
+            "ON CONFLICT(game_id) DO UPDATE SET report_json = excluded.report_json, created_at = datetime('now'), "
+            "first_reviewed_at = COALESCE(reviews.first_reviewed_at, reviews.created_at)",
             (job.game_id, json.dumps(job.report)),
         )
         job.status = STATUS_DONE

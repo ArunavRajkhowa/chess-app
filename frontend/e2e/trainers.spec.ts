@@ -91,3 +91,22 @@ test("analysis from a FEN: back to the start, a mate ends the search, a failed r
   await expect(page.getByTestId("engine-status")).toHaveText("Checkmate · 1-0");
   await expect(page.getByTestId("evalbar")).toHaveAttribute("title", "1-0");
 });
+
+test("time capsule: empty until a review, then the mistake is sealed and counted in the ledger", async ({ page }) => {
+  await page.goto("/capsules");
+  await expect(page.getByTestId("capsule-empty")).toContainText("Review a game to seal your first capsule");
+  const fen = "3r2k1/5ppp/8/8/8/2Q5/5PPP/6K1 w - - 0 30"; // a queen against a rook: 1.Qc8?? hangs the queen
+  const req = page.request;
+  const game = await (await req.post("/api/play/games", { data: { bot_id: "sam", player_color: "white", fen } })).json();
+  await req.post(`/api/play/games/${game.id}/move`, { data: { move: "c3c8" } });
+  await req.post(`/api/play/games/${game.id}/resign`);
+  const job = await (await req.post(`/api/review/games/${game.id}`, { data: { mode: "quick" } })).json();
+  await expect.poll(async () => (await (await req.get(`/api/review/jobs/${job.id}`)).json()).status, { timeout: 60_000 }).toBe("done");
+  await page.reload();
+  await expect(page.getByTestId("capsule-ledger")).toContainText("Mistakes fixed: 0 of 1");
+  await expect(page.getByTestId("capsule-open")).toContainText("Nothing opens today. Next capsule opens on");
+  await expect(page.getByTestId("capsule-sealed")).toContainText("1 capsule sealed, next opens");
+  await expect(page.getByTestId("capsule-start")).toHaveCount(0); // sealed: it cannot be played before it opens
+  await page.goto("/");
+  await expect(page.getByTestId("capsules-due")).toHaveCount(0);
+});

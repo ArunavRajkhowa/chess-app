@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS games (
 CREATE TABLE IF NOT EXISTS reviews (
     game_id TEXT PRIMARY KEY REFERENCES games(id),
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    report_json TEXT NOT NULL
+    report_json TEXT NOT NULL,
+    first_reviewed_at TEXT
 );
 CREATE TABLE IF NOT EXISTS puzzle_attempts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -166,6 +167,9 @@ _ADDED_COLUMNS = (
     ("games", "rating_after", "REAL"),
     # 1 once a hint or a takeback was used: the game is then not rated
     ("games", "assisted", "INTEGER NOT NULL DEFAULT 0"),
+    # the first review's date, set by the first re-review (created_at then moves); NULL until then.
+    # COALESCE(first_reviewed_at, created_at) is a time capsule's sealing date (backend/capsules.py).
+    ("reviews", "first_reviewed_at", "TEXT"),
 )
 
 

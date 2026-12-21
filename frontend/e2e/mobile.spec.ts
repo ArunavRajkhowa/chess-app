@@ -1,6 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 
-const ROUTES = ["/", "/play", "/ladder", "/puzzles", "/puzzles/contrast", "/learn", "/openings", "/games", "/insights", "/endgames", "/vision", "/analysis", "/review", "/sparring", "/coach", "/settings"];
+const ROUTES = ["/", "/play", "/ladder", "/puzzles", "/puzzles/contrast", "/learn", "/openings", "/games", "/insights", "/endgames", "/vision", "/analysis", "/review", "/sparring", "/capsules", "/coach", "/settings"];
 
 test.use({ ...devices["Pixel 7"] });
 

@@ -22,6 +22,7 @@ export function HomePage() {
   const [learn, setLearn] = useState<{ due: number; next: { id: string; title: string } | null } | null>(null);
   const [puzzlesDue, setPuzzlesDue] = useState(0);
   const [sparringDue, setSparringDue] = useState(0);
+  const [capsulesOpen, setCapsulesOpen] = useState(0);
   const [ladder, setLadder] = useState<LadderResponse | null>(null);
   useEffect(() => {
     api.games().then((r) => setGames(r.games.slice(0, 6))).catch(() => undefined);
@@ -29,6 +30,7 @@ export function HomePage() {
     puzzleApi.stats().then(setStats).catch(() => undefined);
     puzzleApi.review().then((r) => setPuzzlesDue(r.due)).catch(() => undefined);
     api.sparring().then((r) => setSparringDue(r.due)).catch(() => undefined);
+    api.capsules().then((r) => setCapsulesOpen(r.open)).catch(() => undefined);
     api.ladder().then(setLadder).catch(() => undefined);
     learnApi.curriculum().then((r) => {
       const next = nextLesson(r.bands.flatMap((b) => b.modules.flatMap((m) => m.lessons)), r.level);
@@ -86,6 +88,12 @@ export function HomePage() {
         <Link to="/sparring" className="card row home-sparring" data-testid="sparring-due">
           <strong className="grow">{sparringDue} second chance{sparringDue === 1 ? "" : "s"} due</strong>
           <span className="muted">Play the moments your games turned</span> <ArrowRight size={16} />
+        </Link>
+      )}
+      {capsulesOpen > 0 && (
+        <Link to="/capsules" className="card row home-sparring" data-testid="capsules-due">
+          <strong className="grow">{capsulesOpen} capsule{capsulesOpen === 1 ? "" : "s"} open today</strong>
+          <span className="muted">Find the moves you missed before</span> <ArrowRight size={16} />
         </Link>
       )}
       <div className="home-two">
