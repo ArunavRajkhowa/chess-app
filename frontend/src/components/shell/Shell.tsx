@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Brain, Code, Eye, Flag, GraduationCap, Home, Library, Microscope, MoreHorizontal, Puzzle, RotateCcw, Settings, Swords, Target, TrendingUp, Trophy, X } from "lucide-react";
+import { Archive, BarChart3, BookOpen, Brain, Code, Eye, Flag, GraduationCap, Home, Library, Microscope, MoreHorizontal, Puzzle, RotateCcw, Settings, Swords, Target, TrendingUp, Trophy, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import knight from "../../assets/pieces/cburnett/wN.svg";
@@ -27,6 +27,7 @@ const NAV: { group: string | null; items: NavItem[] }[] = [
   { group: "Improve", items: [
     { to: "/review", label: "Game review", icon: TrendingUp },
     { to: "/sparring", label: "Second chances", icon: RotateCcw },
+    { to: "/capsules", label: "Time capsule", icon: Archive },
     { to: "/insights", label: "Insights", icon: BarChart3 },
     { to: "/analysis", label: "Analysis", icon: Microscope },
     { to: "/coach", label: "Coach", icon: Brain },

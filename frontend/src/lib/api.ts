@@ -171,6 +171,38 @@ export interface SparringPosition {
   due: boolean;
 }
 
+/* A time capsule: one of the player's mistakes on its spaced ladder; mirrors backend/capsules.py.
+   Answers go to puzzleApi.attempt(id, [uci], seconds, "mistakes"): the server judges them. */
+export interface Capsule {
+  id: string;
+  fen: string; // the position before the mistake
+  moves: string[]; // the engine's best move, as UCI
+  solver_color: "white" | "black";
+  game_id: string;
+  ply: number;
+  played_san: string; // the mistake
+  best_san: string;
+  win_before: number; // the player's win% before and after the mistake
+  win_after: number;
+  played_on: string; // the game's date (SQLite UTC text)
+  sealed_at: string;
+  rung: number; // 0-3 spaced solves
+  opens_at: string | null; // null once fixed
+  open: boolean;
+  fixed: boolean;
+  fixed_at: string | null;
+}
+/* Mirrors backend/routers/capsules.py. ledger: cumulative counts at the end of each month; [] with no capsules. */
+export interface CapsulesResponse {
+  capsules: Capsule[];
+  open: number;
+  sealed: number;
+  fixed: number;
+  total: number;
+  next_opens_at: string | null;
+  ledger: { month: string; sealed: number; fixed: number }[];
+}
+
 /* The Ladder: mirrors backend/routers/ladder.py. */
 export interface LadderRung {
   bot: BotPublic;
@@ -312,6 +344,7 @@ export const api = {
   importPgn: (pgn: string, mode: "quick" | "full" | "deep" = "full") => post<{ game_id: string; job: ReviewJob; white: string; black: string }>("/api/review/import", { pgn, mode }),
   reviewJob: (jobId: string) => request<ReviewJob>(`/api/review/jobs/${jobId}`),
   ladder: () => request<LadderResponse>("/api/ladder"),
+  capsules: () => request<CapsulesResponse>("/api/capsules"),
   sparring: () => request<{ positions: SparringPosition[]; due: number }>("/api/sparring/positions"),
   startSparring: (id: string) => post<GameState>(`/api/sparring/positions/${id}/start`),
   review: (gameId: string) => request<{ game_id: string; report: GameReport; game: { moves: MoveRecord[]; pgn: string; player_color: string; bot_id: string | null; white_name: string | null; black_name: string | null; result: string | null } }>(`/api/review/games/${gameId}`),

@@ -93,10 +93,10 @@ async def just_as_good(fen: str, played: list[str]) -> bool:
     return rm.win_before - rm.win_after <= C.GOOD_MAX_DROP
 
 
-async def _mistake_puzzles(player: str) -> list[dict]:
+async def mistake_puzzles(player: str) -> list[dict]:
     """Puzzles made from the player's own mistakes in reviewed bot games: find the move you missed."""
     rows = await database.fetch_all(
-        "SELECT r.game_id, r.report_json, g.player_color, g.bot_id, g.created_at FROM reviews r JOIN games g ON g.id = r.game_id "
+        "SELECT r.game_id, r.report_json, COALESCE(r.first_reviewed_at, r.created_at) AS reviewed_at, g.player_color, g.bot_id, g.created_at FROM reviews r JOIN games g ON g.id = r.game_id "
         "WHERE g.player_id = ? AND g.source = 'bot' ORDER BY r.created_at DESC LIMIT 100",
         (player,),
     )
@@ -128,6 +128,8 @@ async def _mistake_puzzles(player: str) -> list[dict]:
                 "themes": ["myMistake", m["phase"], m["classification"]], "goal": "Find the move you missed",
                 "source": {"white": "You" if r["player_color"] == "white" else r["bot_id"], "black": "You" if r["player_color"] == "black" else r["bot_id"], "game_id": r["game_id"], "ply": m["ply"], "played": m["san"]},
                 "solver_color": r["player_color"], "solved_before": pid in solved_ids,
+                "sealed_at": r["reviewed_at"], "played_on": r["created_at"], "best_san": m["best_line_san"][0],
+                "win_before": m["win_before"], "win_after": m["win_after"],
             })
     return out
 
@@ -170,7 +172,7 @@ async def review(player: Player) -> dict:
 
 @router.get("/mistakes")
 async def mistakes(player: Player, limit: int = 40) -> dict:
-    out = sorted(await _mistake_puzzles(player), key=lambda p: (p["solved_before"], -p["rating"]))
+    out = sorted(await mistake_puzzles(player), key=lambda p: (p["solved_before"], -p["rating"]))
     return {"puzzles": out[:limit], "total": len(out)}
 
 
@@ -258,7 +260,7 @@ async def _judge_attempt(puzzle_id: str, req: AttemptRequest, player: str) -> di
     p = load_library().by_id.get(puzzle_id)
     before = await _player_rating(player)
     if not p and req.mode == "mistakes":
-        m = next((x for x in await _mistake_puzzles(player) if x["id"] == puzzle_id), None)
+        m = next((x for x in await mistake_puzzles(player) if x["id"] == puzzle_id), None)
         if m is None:
             raise HTTPException(404, f"no mistake puzzle {puzzle_id!r}")
         solved = not req.hinted and (solves(m["fen"], m["moves"], req.moves, solver_first=True) or await just_as_good(m["fen"], req.moves))

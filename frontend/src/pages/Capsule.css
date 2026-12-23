@@ -1,0 +1,18 @@
+/* Time capsule: the ledger headline and its monthly lines, the open, sealed and fixed groups, the then-and-now card. */
+.capsule-headline { margin-bottom: var(--s-3); }
+.capsule-number { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 700; }
+.capsule-chart { margin: 0; }
+.capsule-chart svg { width: 100%; height: 110px; display: block; margin-bottom: var(--s-2); }
+.capsule-chart-sealed, .capsule-chart-fixed { fill: none; stroke-width: 2; }
+.capsule-chart-sealed { stroke: var(--ink-3); }
+.capsule-chart-fixed { stroke: var(--ok); }
+.capsule-key { display: inline-block; width: 14px; height: 2px; vertical-align: middle; }
+.capsule-key.sealed { background: var(--ink-3); }
+.capsule-key.fixed { background: var(--ok); margin-left: var(--s-2); }
+.capsule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.capsule-list li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); padding: 8px 4px; border-top: 1px solid var(--line); }
+.capsule-verdict { border-left: 3px solid var(--line-strong); padding-left: var(--s-3); margin-block: var(--s-3); }
+.capsule-verdict.solved { border-left-color: var(--ok); }
+.capsule-verdict.missed { border-left-color: var(--danger); }
+.capsule-verdict p { margin: 0 0 var(--s-2); }
+.capsule-verdict .chip { width: fit-content; }
