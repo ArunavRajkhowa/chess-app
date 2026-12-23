@@ -4,7 +4,14 @@ search depth plus the selector's temperature, never the engine's Skill Level, so
 honest evaluation. scripts/calibrate_bots.py measures it into data/bot_calibration.json."""
 from __future__ import annotations
 
+import json
+import logging
 from dataclasses import dataclass, field
+
+from ..settings import REPO_ROOT
+
+LOGGER = logging.getLogger("chess.bots")
+CALIBRATION_PATH = REPO_ROOT / "data" / "bot_calibration.json"
 
 TIER_BEGINNER = "beginner"
 TIER_INTERMEDIATE = "intermediate"
@@ -211,6 +218,22 @@ BOTS: list[Bot] = [
 BOTS_BY_ID: dict[str, Bot] = {b.id: b for b in BOTS}
 
 
+def _ladder_elo() -> dict[str, int]:
+    """bot id -> measured strength, for the classic bots the calibration could place: a score of 0 or of
+    every game gives only a ceiling or a floor, so that bot is not rated. The Coach adapts, so it is not either."""
+    try:
+        rows = json.loads(CALIBRATION_PATH.read_text())
+        return {r["bot"]: int(r["estimated_elo"]) for r in rows
+                if "opponent" not in r and r["bot"] in BOTS_BY_ID and r["bot"] != "coach" and 0 < r["score"] < r["games"]}
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        LOGGER.warning("bot calibration %s unreadable (%s): no game is rated on the Ladder", CALIBRATION_PATH, exc)
+        return {}
+
+
+LADDER_ELO: dict[str, int] = _ladder_elo()
+LADDER_RD = 60.0  # a guess: 12 to 20 calibration games per bot place its strength within about this much
+
+
 def find_bot(bot_id: str) -> Bot | None:
     """A classic bot or a generated specialist, or None."""
     from .specialists import specialist_bots  # the specialists come from content loaders: resolved on first use
@@ -235,4 +258,5 @@ def bot_public(b: Bot) -> dict:
             "favourite_openings": list(b.personality.favourite_openings),
         },
         "specialty": {"kind": b.specialty.kind, "key": b.specialty.key, "name": b.specialty.name} if b.specialty else None,
+        "ladder_elo": LADDER_ELO.get(b.id),  # None: games against this bot are unrated
     }

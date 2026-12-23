@@ -9,6 +9,7 @@ TAU = 0.5
 SCALE = 173.7178
 DEFAULT_RATING = 1200.0
 DEFAULT_RD = 250.0
+PROVISIONAL_RD = 110.0  # above this deviation a rating is shown as provisional ("1200?"), as on lichess
 DEFAULT_VOLATILITY = 0.06
 MAX_STEP = 80.0  # the most one puzzle may move the rating; Glicko's first results would otherwise swing 200
 

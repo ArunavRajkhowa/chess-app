@@ -132,7 +132,11 @@ async def verify_google(credential: str) -> dict:
 
 
 def _merge_statements(guest: str, owner: str) -> list[tuple[str, tuple]]:
-    statements = [(f"UPDATE {t} SET player_id = ? WHERE player_id = ?", (owner, guest)) for t in PLAYER_TABLES]
+    from .ladder import RATING_KEY  # ladder imports this module
+    # The account's Ladder rating wins, so the guest's rated games become unrated history: one rating series per player.
+    statements = [("UPDATE games SET rating_before = NULL, rating_after = NULL WHERE player_id = ? AND EXISTS "
+                   "(SELECT 1 FROM player_values WHERE player_id = ? AND key = ?)", (guest, owner, RATING_KEY))]
+    statements += [(f"UPDATE {t} SET player_id = ? WHERE player_id = ?", (owner, guest)) for t in PLAYER_TABLES]
     for t in PLAYER_KEYED_TABLES:
         statements += [(f"UPDATE OR IGNORE {t} SET player_id = ? WHERE player_id = ?", (owner, guest)),
                        (f"DELETE FROM {t} WHERE player_id = ?", (guest,))]

@@ -44,6 +44,10 @@ class GameState(BaseModel):
     player_color: PlayerColor
     bot: dict
     coach_mode: bool
+    rated: bool  # a Ladder game (routers/play.py is_rated): finishing it moves the Ladder rating
+    assisted: bool  # a hint or a takeback was used: a win or a draw is then unrated, a loss still counts
+    rating_before: float | None  # the Ladder rating the game moved; None when it is not rated or not finished
+    rating_after: float | None
     time_control: str | None
     start_fen: str | None
     source: Literal["bot", "import", "sparring"] = "bot"  # "sparring": a second chance (backend/sparring.py)

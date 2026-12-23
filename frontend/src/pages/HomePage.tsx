@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { AwardMark, BotAvatar, EmptyArt, Hero } from "../components/art";
 import { Board } from "../components/board/Board";
 import { GoalBar } from "../components/plan/GoalBar";
-import { api, type GameSummary } from "../lib/api";
+import { api, type GameSummary, type LadderResponse } from "../lib/api";
 import { learnApi, nextLesson } from "../lib/learnApi";
 import { puzzleApi, type Puzzle } from "../lib/puzzleApi";
 import { play as playSound } from "../lib/sound";
@@ -22,12 +22,14 @@ export function HomePage() {
   const [learn, setLearn] = useState<{ due: number; next: { id: string; title: string } | null } | null>(null);
   const [puzzlesDue, setPuzzlesDue] = useState(0);
   const [sparringDue, setSparringDue] = useState(0);
+  const [ladder, setLadder] = useState<LadderResponse | null>(null);
   useEffect(() => {
     api.games().then((r) => setGames(r.games.slice(0, 6))).catch(() => undefined);
     puzzleApi.daily().then(setDaily).catch(() => undefined);
     puzzleApi.stats().then(setStats).catch(() => undefined);
     puzzleApi.review().then((r) => setPuzzlesDue(r.due)).catch(() => undefined);
     api.sparring().then((r) => setSparringDue(r.due)).catch(() => undefined);
+    api.ladder().then(setLadder).catch(() => undefined);
     learnApi.curriculum().then((r) => {
       const next = nextLesson(r.bands.flatMap((b) => b.modules.flatMap((m) => m.lessons)), r.level);
       setLearn({ due: r.review_due, next: next && { id: next.id, title: next.title } });
@@ -72,6 +74,9 @@ export function HomePage() {
         <div>
           <h1>Welcome back</h1>
           <p>{facts}</p>
+          {ladder?.rating && (
+            <p><Link to="/ladder" data-testid="home-ladder">Ladder rating <span className="num">{Math.round(ladder.rating.rating)}{ladder.rating.provisional ? "?" : ""}</span>{ladder.rival ? ` · rival ${ladder.rival.bot.name}` : ""}</Link></p>
+          )}
           <Link to={next.to} className="btn btn-primary btn-lg home-next" data-testid="home-next">{next.label} <ArrowRight size={18} /></Link>
         </div>
         <Hero width={200} />
