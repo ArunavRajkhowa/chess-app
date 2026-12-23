@@ -18,6 +18,7 @@ import { VisionPage } from "./pages/VisionPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { ReviewGamePage } from "./pages/ReviewGamePage";
 import { ReviewPage } from "./pages/ReviewPage";
+import { SparringPage } from "./pages/SparringPage";
 import { StudyPlanPage } from "./pages/StudyPlanPage";
 import "./styles/base.css";
 import "./styles/pages.css";
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/analysis" element={<AnalysisPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/review/:gameId" element={<ReviewGamePage />} />
+          <Route path="/sparring" element={<SparringPage />} />
           <Route path="/coach" element={<CoachPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

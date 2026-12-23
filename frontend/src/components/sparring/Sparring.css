@@ -1,0 +1,9 @@
+/* Second chances: a small board beside its text, wrapping under it when narrow. */
+.sparring-card { display: flex; gap: var(--s-4); align-items: flex-start; flex-wrap: wrap; }
+.sparring-card.retired { opacity: 0.6; }
+.sparring-board { flex: 1 1 200px; max-width: 280px; }
+.sparring-text { display: flex; flex-direction: column; gap: var(--s-2); flex: 1 1 220px; min-width: 0; }
+.sparring-text p { margin: 0; }
+.sparring-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
+.sparring-dot.on { background: var(--ok); border-color: var(--ok); }
+.sparring-play { width: fit-content; max-width: 100%; white-space: normal; }

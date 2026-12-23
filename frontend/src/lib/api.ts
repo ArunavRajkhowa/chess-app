@@ -36,6 +36,8 @@ export interface GameState {
   coach_mode: boolean;
   time_control: string | null;
   start_fen: string | null;
+  source: "bot" | "import" | "sparring";
+  goal: SparringGoal | null; // a sparring game's goal: mirrors GOAL_WIN and GOAL_HOLD in backend/sparring.py
   opening: { eco: string; name: string } | null;
   last_move: [string, string] | null;
   in_check: boolean;
@@ -137,7 +139,31 @@ export interface GameSummary {
   white_name: string | null;
   black_name: string | null;
   source: string;
+  goal: SparringGoal | null;
   plies: number;
+}
+
+export type SparringGoal = "win" | "hold";
+
+/* A turning point of one of the player's games and its spaced ladder: mirrors backend/sparring.py. */
+export interface SparringPosition {
+  id: string;
+  game_id: string;
+  ply: number;
+  move_number: number;
+  played_san: string;
+  best_move_san: string;
+  fen: string;
+  player_color: "white" | "black";
+  goal: SparringGoal;
+  win_before: number;
+  bot_id: string | null; // the bot of the game it came from
+  bot: { id: string; name: string; avatar: string; elo: number }; // the bot near the player's level who plays it again
+  rung: number; // 0-3 spaced successes
+  retired: boolean;
+  attempts: number;
+  due_at: string | null; // null once retired
+  due: boolean;
 }
 
 export interface Account {
@@ -226,5 +252,7 @@ export const api = {
   startReview: (id: string, mode: "quick" | "full" | "deep" = "full") => post<ReviewJob>(`/api/review/games/${id}`, { mode }),
   importPgn: (pgn: string, mode: "quick" | "full" | "deep" = "full") => post<{ game_id: string; job: ReviewJob; white: string; black: string }>("/api/review/import", { pgn, mode }),
   reviewJob: (jobId: string) => request<ReviewJob>(`/api/review/jobs/${jobId}`),
+  sparring: () => request<{ positions: SparringPosition[]; due: number }>("/api/sparring/positions"),
+  startSparring: (id: string) => post<GameState>(`/api/sparring/positions/${id}/start`),
   review: (gameId: string) => request<{ game_id: string; report: GameReport; game: { moves: MoveRecord[]; pgn: string; player_color: string; bot_id: string | null; white_name: string | null; black_name: string | null; result: string | null } }>(`/api/review/games/${gameId}`),
 };

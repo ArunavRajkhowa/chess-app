@@ -9,9 +9,10 @@ import { MoveList, CLASS_GLYPH } from "../components/play/MoveList";
 import { CoachPanel } from "../components/review/CoachPanel";
 import { EvalGraph } from "../components/review/EvalGraph";
 import { ReportTable } from "../components/review/ReportTable";
+import { SparringCard } from "../components/sparring/SparringCard";
 import { useVariation, VariationBar, WhyPanel } from "../components/study/WhyPanel";
 import { studyApi, useStudy } from "../lib/studyApi";
-import { api, ApiError, type GameReport, type ReviewedMove } from "../lib/api";
+import { api, ApiError, type GameReport, type ReviewedMove, type SparringPosition } from "../lib/api";
 import { checkSquare, destsFor, safeMove, soundForMove } from "../lib/chess/game";
 import type { PromotionPiece, Square } from "../lib/chess/types";
 import { winPercent } from "../lib/engine/uci";
@@ -50,6 +51,7 @@ export function ReviewGamePage() {
   const [explaining, setExplaining] = useState(false);
   const [narrative, setNarrative] = useState<string | null>(null);
   const [narrating, setNarrating] = useState(false);
+  const [second, setSecond] = useState<SparringPosition | null>(null); // this game's turning point, when it has one
   const navigate = useNavigate();
   const evaluate = useEngine((s) => s.evaluate);
   const loadEngine = useEngine((s) => s.load);
@@ -59,6 +61,10 @@ export function ReviewGamePage() {
   const [movesBelow, setMovesBelow] = useState(false);
 
   useEffect(() => { void loadEngine(); }, [loadEngine]);
+  useEffect(() => {
+    if (!report) return;
+    api.sparring().then((r) => setSecond(r.positions.find((p) => p.game_id === gameId) ?? null)).catch(() => undefined);
+  }, [report, gameId]);
 
   const load = useCallback(async () => {
     try {
@@ -294,6 +300,12 @@ export function ReviewGamePage() {
                 const m = moves[k - 1];
                 return <button key={k} className={k === ply ? "current" : ""} onClick={() => setPly(k)} title={m.classification}>{m.move_number}{m.color === "white" ? "." : "…"} {m.san} <i className={`cls-badge cls-${m.classification}`}>{CLASS_GLYPH[m.classification]}</i></button>;
               })}
+            </div>
+          )}
+          {second && (
+            <div data-testid="second-chance">
+              <h3>Second chance</h3>
+              <SparringCard p={second} showSource={false} />
             </div>
           )}
           <div className="row review-actions">

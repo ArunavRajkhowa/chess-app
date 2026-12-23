@@ -46,6 +46,8 @@ class GameState(BaseModel):
     coach_mode: bool
     time_control: str | None
     start_fen: str | None
+    source: Literal["bot", "import", "sparring"] = "bot"  # "sparring": a second chance (backend/sparring.py)
+    goal: Literal["win", "hold"] | None = None  # a sparring game's goal (backend/sparring.py)
     opening: dict | None
     last_move: list[str] | None
     in_check: bool
