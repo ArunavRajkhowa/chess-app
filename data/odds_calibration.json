@@ -1,0 +1,86 @@
+[
+  {
+    "proxy": "mei",
+    "rung": "queen",
+    "bot": "viktor",
+    "games": 20,
+    "score": 18.5
+  },
+  {
+    "proxy": "mei",
+    "rung": "rook",
+    "bot": "viktor",
+    "games": 20,
+    "score": 9.0
+  },
+  {
+    "proxy": "mei",
+    "rung": "two-knights",
+    "bot": "viktor",
+    "games": 20,
+    "score": 8.5
+  },
+  {
+    "proxy": "mei",
+    "rung": "knight",
+    "bot": "viktor",
+    "games": 20,
+    "score": 4.5
+  },
+  {
+    "proxy": "mei",
+    "rung": "pawn",
+    "bot": "viktor",
+    "games": 20,
+    "score": 1.5
+  },
+  {
+    "proxy": "mei",
+    "rung": "even",
+    "bot": "viktor",
+    "games": 20,
+    "score": 2.5
+  },
+  {
+    "proxy": "leo",
+    "rung": "queen",
+    "bot": "viktor",
+    "games": 20,
+    "score": 17.0
+  },
+  {
+    "proxy": "leo",
+    "rung": "rook",
+    "bot": "viktor",
+    "games": 20,
+    "score": 12.5
+  },
+  {
+    "proxy": "leo",
+    "rung": "two-knights",
+    "bot": "viktor",
+    "games": 20,
+    "score": 14.5
+  },
+  {
+    "proxy": "leo",
+    "rung": "knight",
+    "bot": "viktor",
+    "games": 20,
+    "score": 9.5
+  },
+  {
+    "proxy": "leo",
+    "rung": "pawn",
+    "bot": "viktor",
+    "games": 20,
+    "score": 1.5
+  },
+  {
+    "proxy": "leo",
+    "rung": "even",
+    "bot": "viktor",
+    "games": 20,
+    "score": 2.0
+  }
+]
