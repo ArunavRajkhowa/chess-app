@@ -22,6 +22,7 @@ import { ReviewPage } from "./pages/ReviewPage";
 import { SparringPage } from "./pages/SparringPage";
 import { CapsulePage } from "./pages/CapsulePage";
 import { LadderPage } from "./pages/LadderPage";
+import { OddsPage } from "./pages/OddsPage";
 import { StudyPlanPage } from "./pages/StudyPlanPage";
 import "./styles/base.css";
 import "./styles/pages.css";
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/play" element={<PlayPage />} />
           <Route path="/play/:gameId" element={<PlayPage />} />
           <Route path="/ladder" element={<LadderPage />} />
+          <Route path="/odds" element={<OddsPage />} />
           <Route path="/puzzles" element={<PuzzlesPage />} />
           <Route path="/puzzles/contrast" element={<ContrastPage />} />
           <Route path="/learn" element={<LearnPage />} />

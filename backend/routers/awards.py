@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from .. import capsules, sparring  # module imports: both import this package's routers
+from .. import capsules, odds, sparring  # module imports: they import this package's routers
 from ..bots.roster import BOTS_BY_ID
 from ..storage.db import database
 from .account import Player
@@ -33,6 +33,7 @@ async def _facts(player: str) -> dict:
         "endgames_solved": sum(1 for v in endgames.values() if v.get("solved")),
         "sparring_retired": await sparring.retired_count(player),
         "capsules_fixed": await capsules.fixed_count(player),
+        "odds_beaten": set(await odds.beaten(player)),
     }
 
 
@@ -62,6 +63,9 @@ AWARDS = [
     ("second-chance", "Second chance", "Retire a turning point from one of your games", lambda f: f["sparring_retired"] >= 1),
     ("capsule-10", "Fixed 10 old mistakes", "Fix ten old mistakes in the Time capsule", lambda f: f["capsules_fixed"] >= 10),
     ("capsule-50", "Fixed 50 old mistakes", "Fix fifty old mistakes in the Time capsule", lambda f: f["capsules_fixed"] >= 50),
+    ("odds-queen", "Queen odds", "Beat Viktor at queen odds", lambda f: "queen" in f["odds_beaten"]),
+    ("odds-knight", "Knight odds", "Beat Viktor at knight odds", lambda f: "knight" in f["odds_beaten"]),
+    ("odds-even", "Even terms", "Beat Viktor in an even game in the gauntlet", lambda f: "even" in f["odds_beaten"]),
 ]
 
 

@@ -416,7 +416,8 @@ export function GameView({ initial, onNewGame, onRematch, guide = false, onGuide
         ) : (
           <div className="gameview-actions">
             <button className="btn btn-primary" onClick={() => navigate(`/review/${game.id}`)} data-testid="review-btn">{ICON.review} Game review</button>
-            {!game.goal && <button className="btn" onClick={onRematch}>{ICON.rematch} Rematch</button>}
+            {game.source === "odds" ? <Link className="btn" to="/odds" data-testid="odds-back">Back to the gauntlet</Link>
+              : !game.goal && <button className="btn" onClick={onRematch}>{ICON.rematch} Rematch</button>}
             <button className="btn" onClick={onNewGame}>New bot</button>
           </div>
         )}

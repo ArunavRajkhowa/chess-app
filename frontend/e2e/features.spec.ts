@@ -71,3 +71,23 @@ test("the home page shows the daily puzzle and hearts survive one wrong move", a
   const solved = await page.getByTestId("puzzle-turn").textContent();
   expect(hearts === "♥♥♥♥♥" ? solved?.includes("Solved") || solved?.includes("to play") : true).toBeTruthy();
 });
+
+test("the odds gauntlet opens queen odds only, plays it from the rung position and leads back after the game", async ({ page }) => {
+  await page.goto("/odds");
+  await expect(page.locator(".shell-nav a.active")).toHaveText("Odds"); // one place lit: Play does not prefix-match the gauntlet
+  await expect(page.getByTestId("odds-stairs").locator("li")).toHaveCount(6);
+  for (const key of ["rook", "two-knights", "knight", "pawn", "even"]) await expect(page.getByTestId(`odds-play-${key}`)).toBeDisabled();
+  await expect(page.getByTestId("odds-rung-rook")).toContainText("Beat queen odds first");
+  await page.getByTestId("odds-play-queen").click();
+  await expect(page).toHaveURL(/\/play\/[a-z0-9]+$/);
+  await expect(page.getByTestId("gameview")).toBeVisible();
+  await expect(page.locator('.piece[data-square="d8"]')).toHaveCount(0); // Viktor starts without his queen
+  await expect(page.locator('.piece[data-square="e8"]')).toHaveCount(1);
+  await expect(page.getByTestId("odds-back")).toHaveCount(0);
+  page.once("dialog", (d) => d.accept());
+  await page.getByTestId("resign-btn").click();
+  await expect(page.getByTestId("result")).toContainText("Viktor won");
+  await expect(page.getByTestId("odds-back")).toHaveAttribute("href", "/odds");
+  await page.getByTestId("odds-back").click();
+  await expect(page.getByTestId("odds-play-rook")).toBeDisabled(); // a loss does not open the next rung
+});

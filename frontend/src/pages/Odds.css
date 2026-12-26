@@ -1,0 +1,11 @@
+/* Odds gauntlet: the rungs as a staircase, each one step further in than the one before. */
+.odds-stairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.odds-rung { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-inline-start: min(calc(var(--step) * var(--s-5)), 20%); }
+.odds-rung .art { color: var(--ink-2); }
+.odds-rung.locked { opacity: 0.6; }
+.odds-title { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.odds-title h3 { margin: 0; }
+.odds-removed { display: inline-flex; gap: 2px; }
+.odds-removed img { background: var(--sq-light); border-radius: var(--r-sm); }
+.odds-greeting { margin: var(--s-1) 0 0; }
+.odds-beaten { color: var(--ok); display: flex; align-items: center; gap: var(--s-1); margin: var(--s-1) 0 0; }
