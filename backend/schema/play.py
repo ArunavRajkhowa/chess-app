@@ -50,7 +50,7 @@ class GameState(BaseModel):
     rating_after: float | None
     time_control: str | None
     start_fen: str | None
-    source: Literal["bot", "import", "sparring"] = "bot"  # "sparring": a second chance (backend/sparring.py)
+    source: Literal["bot", "import", "sparring", "odds"] = "bot"  # "sparring": a second chance (backend/sparring.py); "odds": the odds gauntlet (backend/odds.py)
     goal: Literal["win", "hold"] | None = None  # a sparring game's goal (backend/sparring.py)
     opening: dict | None
     last_move: list[str] | None

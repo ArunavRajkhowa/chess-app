@@ -185,6 +185,8 @@ BOTS: list[Bot] = [
     # Maia tops out near 2150 (2026-12-02, 20 games each: elo_self 2400 scored 2.5/20 against Stockfish at
     # 2400, elo_self 2600 scored 1.5/20 against 2600), so Viktor and Elena use the Stockfish selector:
     # depth 7 at 25 cp scored 10.5/20 twice against 2400, depth 7 at 15 cp scored 12/20 and 7.5/20 against 2600.
+    # Viktor plays every odds gauntlet rung (backend/odds.py). 2026-12-26, scripts/measure_odds.py, 20 games each,
+    # the proxy's score as White, queen/rook/two knights/knight/pawn/even: Mei 18.5 9 8.5 4.5 1.5 2.5, Leo 17 12.5 14.5 9.5 1.5 2.
     _bot("viktor", "Viktor", 2400, TIER_ADVANCED, "FIDE master", "🧊", 7, 25, multipv=3,
          personality=Personality(solidity=0.6, trade_when_ahead=0.8),
          description="Viktor grinds endgames. Expect every small advantage to be converted."),

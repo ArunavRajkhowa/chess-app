@@ -41,7 +41,7 @@ export interface GameState {
   rating_after: number | null;
   time_control: string | null;
   start_fen: string | null;
-  source: "bot" | "import" | "sparring";
+  source: "bot" | "import" | "sparring" | "odds"; // "odds": a game of the odds gauntlet (backend/odds.py SOURCE_ODDS)
   goal: SparringGoal | null; // a sparring game's goal: mirrors GOAL_WIN and GOAL_HOLD in backend/sparring.py
   opening: { eco: string; name: string } | null;
   last_move: [string, string] | null;
@@ -169,6 +169,18 @@ export interface SparringPosition {
   attempts: number;
   due_at: string | null; // null once retired
   due: boolean;
+}
+
+/* A rung of the odds gauntlet and the player's progress on it: mirrors backend/odds.py rungs(). */
+export interface OddsRung {
+  key: string;
+  label: string;
+  fen: string | null; // null: the normal start position (the even game)
+  bot: BotPublic;
+  greeting: string;
+  removed: string[]; // piece letters taken off the bot's side, e.g. ["N", "N"]
+  beaten_at: string | null; // the first finished, unassisted win (UTC); null until then
+  open: boolean;
 }
 
 /* A time capsule: one of the player's mistakes on its spaced ladder; mirrors backend/capsules.py.
@@ -347,5 +359,7 @@ export const api = {
   capsules: () => request<CapsulesResponse>("/api/capsules"),
   sparring: () => request<{ positions: SparringPosition[]; due: number }>("/api/sparring/positions"),
   startSparring: (id: string) => post<GameState>(`/api/sparring/positions/${id}/start`),
+  odds: () => request<{ rungs: OddsRung[] }>("/api/odds"),
+  startOdds: (key: string) => post<GameState>(`/api/odds/${key}/start`),
   review: (gameId: string) => request<{ game_id: string; report: GameReport; game: { moves: MoveRecord[]; pgn: string; player_color: string; bot_id: string | null; white_name: string | null; black_name: string | null; result: string | null } }>(`/api/review/games/${gameId}`),
 };
